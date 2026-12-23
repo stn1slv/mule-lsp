@@ -41,6 +41,7 @@ type handler struct {
 	store   *document.Store
 
 	mu        sync.Mutex
+	folders   []string                         // the workspace folders
 	open      map[string]protocol.DocumentURI  // path -> the URI the client uses for it
 	published map[string][]protocol.Diagnostic // path -> what the client shows now
 }
@@ -67,7 +68,14 @@ func (h *handler) options(logger *slog.Logger) []server.Option {
 
 func (h *handler) SetClient(client *server.Client) { h.client = client }
 
-func (h *handler) Initialize(context.Context, *protocol.InitializeParams) (*protocol.InitializeResult, error) {
+func (h *handler) Initialize(_ context.Context, params *protocol.InitializeParams) (*protocol.InitializeResult, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, folder := range params.WorkspaceFolders {
+		if path, ok := toPath(folder.URI); ok {
+			h.folders = append(h.folders, path)
+		}
+	}
 	return &protocol.InitializeResult{ServerInfo: &protocol.ServerInfo{Name: source, Version: h.version}}, nil
 }
 
@@ -155,6 +163,10 @@ func (h *handler) load(path string) (*project.Project, bool) {
 	if !ok {
 		return nil, false
 	}
+	return h.loadRoot(root)
+}
+
+func (h *handler) loadRoot(root string) (*project.Project, bool) {
 	app, err := project.Load(root, func(name string) ([]byte, error) {
 		if uri, ok := h.open[name]; ok {
 			if text, ok := h.store.Text(uri); ok {

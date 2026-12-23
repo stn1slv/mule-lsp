@@ -25,7 +25,8 @@ type Symbol struct {
 	Definition bool
 	File       *File
 	Element    *mulexml.Element
-	Attr       mulexml.Attr // the attribute that holds the name
+	Attr       mulexml.Attr     // the attribute that holds the name
+	Top        *mulexml.Element // the top-level element that holds the symbol, such as a flow
 }
 
 // Dynamic reports whether a name is only known at run time.
@@ -35,23 +36,26 @@ func Dynamic(name string) bool {
 
 func symbols(file *File) []Symbol {
 	var found []Symbol
-	for _, element := range file.Doc.Root.Children {
+	var top *mulexml.Element
+	references := func(element *mulexml.Element) {
+		if name, ok := element.Attr("name"); ok && element.Space == core && element.Local == "flow-ref" {
+			found = append(found, Symbol{Flow, name.Value, false, file, element, name, top})
+		}
+		if name, ok := element.Attr("config-ref"); ok {
+			found = append(found, Symbol{Global, name.Value, false, file, element, name, top})
+		}
+	}
+	for _, top = range file.Doc.Root.Children {
+		element := top
 		if name, ok := element.Attr("name"); ok {
 			kind := Global
 			if element.Space == core && (element.Local == "flow" || element.Local == "sub-flow") {
 				kind = Flow
 			}
-			found = append(found, Symbol{kind, name.Value, true, file, element, name})
+			found = append(found, Symbol{kind, name.Value, true, file, element, name, element})
 		}
+		element.Walk(references)
 	}
-	file.Doc.Root.Walk(func(element *mulexml.Element) {
-		if name, ok := element.Attr("name"); ok && element.Space == core && element.Local == "flow-ref" {
-			found = append(found, Symbol{Flow, name.Value, false, file, element, name})
-		}
-		if name, ok := element.Attr("config-ref"); ok {
-			found = append(found, Symbol{Global, name.Value, false, file, element, name})
-		}
-	})
 	return found
 }
 

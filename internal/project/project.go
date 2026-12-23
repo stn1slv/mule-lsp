@@ -54,6 +54,30 @@ func FindRoot(path string) (string, bool) {
 	}
 }
 
+// FindApplications returns the applications in folder and up to three folders
+// below it, sorted by path.
+func FindApplications(folder string) []string {
+	var found []string
+	root := filepath.Clean(folder)
+	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error { // the callback returns no error
+		if err != nil || !entry.IsDir() {
+			return nil //nolint:nilerr // a folder that cannot be read holds no application for us
+		}
+		rel, _ := filepath.Rel(root, path) // path is below root
+		name := entry.Name()
+		if path != root && (strings.HasPrefix(name, ".") || name == "target" || name == "node_modules" ||
+			strings.Count(rel, string(filepath.Separator)) > 2) {
+			return filepath.SkipDir
+		}
+		if info, err := os.Stat(filepath.Join(path, filepath.FromSlash(mainFolder))); err == nil && info.IsDir() {
+			found = append(found, path)
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	return found
+}
+
 // Load reads the application in root. The open files can be new, so that they
 // are not on disk yet.
 func Load(root string, read Reader, open ...string) (*Project, error) {

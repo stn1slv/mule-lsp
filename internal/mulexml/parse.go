@@ -38,13 +38,13 @@ type Attr struct {
 	Start, End          int
 }
 
-// Element is one element. Start is the offset of its "<", and TagEnd is the
-// offset after the ">" of its start tag.
+// Element is one element. Start is the offset of its "<", TagEnd is the offset
+// after the ">" of its start tag, and End is the offset after its end tag.
 type Element struct {
-	Space, Local  string
-	Attrs         []Attr
-	Start, TagEnd int
-	Children      []*Element
+	Space, Local       string
+	Attrs              []Attr
+	Start, TagEnd, End int
+	Children           []*Element
 }
 
 // Attr returns the attribute with this name and no namespace.
@@ -150,7 +150,7 @@ func (p *parser) token(token xml.Token, start, end int) error {
 	case xml.StartElement:
 		return p.startElement(token, start, end)
 	case xml.EndElement:
-		return p.endElement(token, start)
+		return p.endElement(token, start, end)
 	case xml.CharData:
 		if len(p.open) > 0 {
 			return nil
@@ -248,10 +248,11 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 	return nil
 }
 
-func (p *parser) endElement(token xml.EndElement, start int) error {
+func (p *parser) endElement(token xml.EndElement, start, end int) error {
 	if len(p.open) == 0 || p.open[len(p.open)-1].rawName != rawName(token.Name) {
 		return p.fail(start, "mismatched tag: </"+rawName(token.Name)+">")
 	}
+	p.open[len(p.open)-1].element.End = end
 	p.open = p.open[:len(p.open)-1]
 	return nil
 }

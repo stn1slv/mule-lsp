@@ -20,7 +20,7 @@ const (
 	head   = `<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http">`
 	global = head + "\n<http:request-config name=\"orders-http\"/>\n<sub-flow name=\"audit\"/>\n</mule>\n"
 	orders = head + "\n<flow name=\"orders\">\n<http:request config-ref=\"orders-http\"/>\n<flow-ref name=\"audit\"/>\n</flow>\n</mule>\n"
-	suite  = head + "\n<flow-ref name=\"audit\"/>\n</mule>\n"
+	suite  = head + "\n<test name=\"audited\"><flow-ref name=\"audit\"/></test>\n</mule>\n"
 )
 
 type fixture struct {
@@ -37,7 +37,10 @@ func start(t *testing.T) fixture {
 	f.write("src/test/munit/suite.xml", suite)
 	f.write("pom.xml", "<project/>")
 	h := newHandler("test")
-	f.Harness = servertest.New(t, h, servertest.WithServerOptions(h.options(slog.New(slog.DiscardHandler))...))
+	f.Harness = servertest.New(t, h, servertest.WithServerOptions(h.options(slog.New(slog.DiscardHandler))...),
+		servertest.WithInitializeParams(&protocol.InitializeParams{
+			WorkspaceFolders: []protocol.WorkspaceFolder{{URI: f.uri("../.."), Name: "all"}},
+		}))
 	return f
 }
 
@@ -155,4 +158,54 @@ func TestNamesThatMustNotMatch(t *testing.T) {
 	name := f.uri("src/main/mule/a.xml")
 	assert.Empty(t, f.places(f.Definition(name, 1, 30)))
 	assert.Empty(t, f.places(f.References(name, 2, 30, true)))
+}
+
+func TestSymbols(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	f.write("target/classes/src/main/mule/global.xml", global)
+	symbols, err := f.DocumentSymbol(f.uri("src/main/mule/global.xml"))
+	require.NoError(t, err)
+	require.Len(t, symbols, 2)
+	assert.Equal(t, "orders-http", symbols[0].Name)
+	assert.Equal(t, "request-config", symbols[0].Detail)
+	assert.Equal(t, protocol.SymbolKindFunction, symbols[1].Kind)
+	assert.Equal(t, protocol.Position{Line: 2, Character: 24}, symbols[1].Range.End)
+
+	found, err := f.WorkspaceSymbol("ORDERS")
+	require.NoError(t, err)
+	require.Len(t, found, 2)
+	assert.Equal(t, "orders", found[0].Name) // the shortest name first
+	assert.Equal(t, "orders app", found[0].ContainerName)
+}
+
+func TestCallHierarchy(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	f.write("src/main/mule/more.xml", head+`
+<flow name="twice"><flow-ref name="audit"/><flow-ref name="audit"/><flow-ref name="orders"/><flow-ref name="${x}"/></flow>
+</mule>`)
+	items, err := f.PrepareCallHierarchy(f.uri("src/main/mule/orders.xml"), 3, 16)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, "audit", items[0].Name)
+
+	incoming, err := f.IncomingCalls(items[0])
+	require.NoError(t, err)
+	require.Len(t, incoming, 3)
+	assert.Equal(t, "twice", incoming[0].From.Name)
+	assert.Len(t, incoming[0].FromRanges, 2)
+	assert.Equal(t, "orders", incoming[1].From.Name)
+	assert.Equal(t, "audited", incoming[2].From.Name) // a test counts as a caller
+
+	outgoing, err := f.OutgoingCalls(incoming[0].From)
+	require.NoError(t, err)
+	require.Len(t, outgoing, 2)
+	assert.Equal(t, "audit", outgoing[0].To.Name)
+	assert.Len(t, outgoing[0].FromRanges, 2)
+	assert.Equal(t, "orders", outgoing[1].To.Name)
+
+	items, err = f.PrepareCallHierarchy(f.uri("src/main/mule/orders.xml"), 2, 30) // a config-ref
+	require.NoError(t, err)
+	assert.Empty(t, items)
 }
