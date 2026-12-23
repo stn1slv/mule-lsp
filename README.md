@@ -10,7 +10,7 @@ What we know from our tests so far:
 - A hook delivers errors more reliably than a language server. This was true in both agents.
 - Looking up the syntax of an element before writing it did help. With Claude Haiku, the schema errors disappeared in our test tasks.
 
-The lookup exists today as `mule_schema.py describe` in [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). We plan to bring it here next.
+The lookup is `mule_schema.py describe` in [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). We do not plan to bring it here: a version in Go would save an agent less than a second per task. New work for agents goes into mule-agent-skills, and this prototype stays as it is.
 
 ## What it does
 
@@ -54,7 +54,7 @@ copilot --plugin-dir /path/to/mule-lsp/plugin
 
 ## Rules
 
-The rules come from [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). A new rule is measured and released there first. The port here must report the same file and line. This command compares both:
+The rules come from [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). The port here must report the same file and line as `mule_lint.py` of v0.6.20. Later rules are not ported. This command compares both:
 
 ```bash
 make parity SKILLS=/path/to/mule-agent-skills
