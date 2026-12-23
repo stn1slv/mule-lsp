@@ -1,0 +1,32 @@
+[
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/orders.xml",
+    "line": 4
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/orders.xml",
+    "line": 5
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/orders.xml",
+    "line": 11
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/orders.xml",
+    "line": 12
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/sub/a.xml",
+    "line": 2
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/sub-b.xml",
+    "line": 2
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/a.xml",
+    "line": 5
+  },
+  {
+    "rule": "config-ref",
+    "file": "src/main/resources/shared/second.xml",
+    "line": 4
+  }
+]

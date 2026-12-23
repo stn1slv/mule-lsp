@@ -1,0 +1,2 @@
+<!DOCTYPE mule [<!ENTITY a "b">]>
+<mule/>

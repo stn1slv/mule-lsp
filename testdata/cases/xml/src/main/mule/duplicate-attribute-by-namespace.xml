@@ -1,0 +1,4 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation">
+<flow name="a" xmlns:d2="http://www.mulesoft.org/schema/mule/documentation">
+<logger doc:name="x" d2:name="y"/></flow>
+</mule>

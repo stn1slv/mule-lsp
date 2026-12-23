@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mule-lsp",
+  "version": "0.0.1",
+  "description": "Language server for Mule 4 applications"
+}

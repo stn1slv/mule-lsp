@@ -1,0 +1,242 @@
+[
+  {
+    "rule": "xml",
+    "file": "src/main/mule/attribute-without-value.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/bad-character-reference.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/bare-ampersand.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/blank.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/bogus-directive.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/cdata-after-root.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/cdata-before-root.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/cdata-end-in-text.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/control-character.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/crlf.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/declaration-not-first.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/directive-inside-root.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/doctype-without-space.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/doctype.xml",
+    "line": 0
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/double-hyphen-in-comment.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/duplicate-attribute-by-namespace.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/duplicate-attribute.xml",
+    "line": 4
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/duplicate-declaration.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-attribute-name.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-attribute-prefix.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-local-name.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-prefix-declaration.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-prefix.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/end-tag-without-start.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/invalid-utf-8.xml",
+    "line": 4
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/less-than-in-attribute.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/lower-case-doctype.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/mismatched-tag.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/no-space-between-attributes.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/only-a-comment.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/tag-starts-with-digit.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/text-after-root.xml",
+    "line": 5
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/text-before-root.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/two-colons.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/two-roots.xml",
+    "line": 4
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unbound-attribute-prefix.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unbound-element-prefix.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unclosed-attribute.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unclosed-comment.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unclosed-element.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unclosed-tag.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unknown-entity.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/unquoted-attribute.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/upper-case-declaration.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xml-namespace-on-other-prefix.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xml-prefix-rebound.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xmlns-prefix-declared.xml",
+    "line": 1
+  }
+]

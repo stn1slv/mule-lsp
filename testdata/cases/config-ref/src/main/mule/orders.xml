@@ -1,0 +1,14 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation">
+<flow name="orders">
+<http:request config-ref="orders-http" path="/"/>
+<http:request config-ref="order-http" path="/"/>
+<http:request
+    method="GET"
+    config-ref="missing-on-line-7" path="/"/>
+<http:request config-ref="${config.name}" path="/"/>
+<http:request config-ref="#[vars.config]" path="/"/>
+<http:request config-ref="orders" path="/"/>
+<http:request config-ref="" path="/"/>
+<http:request config-ref="café-𝄞" path="/"/>
+</flow>
+</mule>

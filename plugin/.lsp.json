@@ -1,0 +1,7 @@
+{
+  "mule": {
+    "command": "${CLAUDE_PLUGIN_ROOT}/server/mule-lsp",
+    "args": ["serve"],
+    "extensionToLanguage": { ".xml": "xml" }
+  }
+}

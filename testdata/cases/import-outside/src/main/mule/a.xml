@@ -1,0 +1,5 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation">
+<import file="../../../../import-nested/src/main/resources/shared/second.xml"/>
+<flow name="a">
+<http:request config-ref="deep"/></flow>
+</mule>

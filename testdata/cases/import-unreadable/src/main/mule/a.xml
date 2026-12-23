@@ -1,0 +1,8 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation">
+<import file="gone.xml"/>
+<import file="gone.xml"/>
+<import file="${env}.xml"/>
+<flow name="a">
+<http:request config-ref="two"/>
+<http:request config-ref="one"/></flow>
+</mule>

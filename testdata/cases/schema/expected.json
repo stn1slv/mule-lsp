@@ -1,0 +1,107 @@
+[
+  {
+    "rule": "xml",
+    "file": "src/test/munit/broken-suite.xml",
+    "line": 3
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 4
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 7
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 12
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 15
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 19
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 23
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 26
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 27
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 31
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 32
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 33
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/mule/app.xml",
+    "line": 34
+  },
+  {
+    "rule": "schema",
+    "file": "src/main/resources/shared.xml",
+    "line": 2
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 6
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 7
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 8
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 9
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 11
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 11
+  },
+  {
+    "rule": "schema",
+    "file": "src/test/munit/a-suite.xml",
+    "line": 12
+  }
+]
