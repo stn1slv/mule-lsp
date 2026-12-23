@@ -21,6 +21,21 @@
   },
   {
     "rule": "xml",
+    "file": "src/main/mule/bogus-directive.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/cdata-after-root.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/cdata-before-root.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
     "file": "src/main/mule/cdata-end-in-text.xml",
     "line": 3
   },
@@ -37,6 +52,11 @@
   {
     "rule": "xml",
     "file": "src/main/mule/declaration-not-first.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/directive-inside-root.xml",
     "line": 2
   },
   {
@@ -66,8 +86,18 @@
   },
   {
     "rule": "xml",
+    "file": "src/main/mule/empty-local-name.xml",
+    "line": 2
+  },
+  {
+    "rule": "xml",
     "file": "src/main/mule/empty-prefix-declaration.xml",
     "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-prefix.xml",
+    "line": 2
   },
   {
     "rule": "xml",
@@ -88,6 +118,11 @@
     "rule": "xml",
     "file": "src/main/mule/less-than-in-attribute.xml",
     "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/lower-case-doctype.xml",
+    "line": 1
   },
   {
     "rule": "xml",
@@ -168,5 +203,25 @@
     "rule": "xml",
     "file": "src/main/mule/unquoted-attribute.xml",
     "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/upper-case-declaration.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xml-namespace-on-other-prefix.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xml-prefix-rebound.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/xmlns-prefix-declared.xml",
+    "line": 1
   }
 ]

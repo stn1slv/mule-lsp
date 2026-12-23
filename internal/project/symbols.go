@@ -1,6 +1,7 @@
 package project
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/stn1slv/mule-lsp/internal/mulexml"
@@ -74,9 +75,10 @@ func (p *Project) At(file *File, offset int) (Symbol, bool) {
 	return Symbol{}, false
 }
 
-// Definitions returns the places that define the name of a symbol.
+// Definitions returns the places that define the name of a symbol. A file of
+// the application does not see what an MUnit suite defines.
 func (p *Project) Definitions(of Symbol) []Symbol {
-	return p.same(of, true)
+	return slices.DeleteFunc(p.same(of, true), func(s Symbol) bool { return s.File.Test && !of.File.Test })
 }
 
 // References returns the places that use the name of a symbol.
@@ -86,6 +88,9 @@ func (p *Project) References(of Symbol) []Symbol {
 
 func (p *Project) same(of Symbol, definition bool) []Symbol {
 	var found []Symbol
+	if Dynamic(of.Name) { // two equal expressions can mean different names
+		return nil
+	}
 	for _, symbol := range p.Symbols {
 		if symbol.Kind == of.Kind && symbol.Name == of.Name && symbol.Definition == definition {
 			found = append(found, symbol)

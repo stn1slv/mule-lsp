@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 )
 
 const (
+	audit  = "global.xml:3" // where the sub-flow audit is defined
 	head   = `<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http">`
 	global = head + "\n<http:request-config name=\"orders-http\"/>\n<sub-flow name=\"audit\"/>\n</mule>\n"
 	orders = head + "\n<flow name=\"orders\">\n<http:request config-ref=\"orders-http\"/>\n<flow-ref name=\"audit\"/>\n</flow>\n</mule>\n"
@@ -102,11 +104,55 @@ func TestNavigation(t *testing.T) {
 	f := start(t)
 	name := f.uri("src/main/mule/orders.xml")
 	for _, character := range []int{0, 16, 20} { // the line, the name, the end of the tag
-		assert.Equal(t, []string{"global.xml:3"}, f.places(f.Definition(name, 3, character)))
+		assert.Equal(t, []string{audit}, f.places(f.Definition(name, 3, character)))
 	}
 	assert.Equal(t, []string{"global.xml:2"}, f.places(f.Definition(name, 2, 30)))
 	assert.Empty(t, f.places(f.Definition(name, 4, 0)))
 	assert.Equal(t, []string{"orders.xml:4", "suite.xml:2"}, f.places(f.References(name, 3, 16, false)))
-	assert.Equal(t, []string{"global.xml:3", "orders.xml:4", "suite.xml:2"}, f.places(f.References(name, 3, 16, true)))
+	assert.Equal(t, []string{audit, "orders.xml:4", "suite.xml:2"}, f.places(f.References(name, 3, 16, true)))
 	assert.Empty(t, f.places(f.Definition(f.uri("pom.xml"), 0, 1)))
+}
+
+func TestAFileThatIsNotOnDiskYet(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	name := f.uri("src/main/mule/new.xml")
+	require.NoError(t, f.DidOpen(name, "xml", strings.ReplaceAll(orders, "orders-http", "wrong")))
+	f.published("src/main/mule/new.xml", 1)
+	assert.Equal(t, []string{audit}, f.places(f.Definition(name, 3, 16)))
+}
+
+func TestADeletedFileLosesItsDiagnostics(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	f.write("src/main/mule/broken.xml", "<mule>")
+	name := f.uri("src/main/mule/global.xml")
+	require.NoError(t, f.DidOpen(name, "xml", global))
+	f.published("src/main/mule/broken.xml", 1)
+	require.NoError(t, os.Remove(filepath.Join(f.folder, "src", "main", "mule", "broken.xml")))
+	require.NoError(t, f.DidSave(name))
+	f.published("src/main/mule/broken.xml", 0)
+}
+
+func TestTheSameDiagnosticsAreSentOnce(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	name := f.uri("src/main/mule/orders.xml")
+	wrong := strings.ReplaceAll(orders, "orders-http", "wrong")
+	require.NoError(t, f.DidOpen(name, "xml", wrong))
+	f.published("src/main/mule/orders.xml", 1)
+	require.NoError(t, f.DidSave(name))
+	require.NoError(t, f.DidChange(name, 2, orders))
+	f.published("src/main/mule/orders.xml", 0)
+	assert.Len(t, f.AllDiagnostics(), 2)
+}
+
+func TestNamesThatMustNotMatch(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	f.write("src/main/mule/a.xml", head+"\n<http:request config-ref=\"only-in-test\"/>\n<http:request config-ref=\"${c}\"/>\n</mule>")
+	f.write("src/test/munit/a.xml", head+"\n<http:request-config name=\"only-in-test\"/>\n<http:request config-ref=\"${c}\"/>\n</mule>")
+	name := f.uri("src/main/mule/a.xml")
+	assert.Empty(t, f.places(f.Definition(name, 1, 30)))
+	assert.Empty(t, f.places(f.References(name, 2, 30, true)))
 }

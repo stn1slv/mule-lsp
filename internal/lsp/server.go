@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -111,16 +112,18 @@ func (h *handler) checkURI(ctx context.Context, uri protocol.DocumentURI) error 
 	return h.check(ctx, path)
 }
 
-// check publishes the findings of the application that holds path: always for
-// path, and for another file when its findings changed. A file outside an
-// application, such as another project's XML, gets an empty list.
+// check publishes the findings of the application that holds path, for each
+// file whose findings changed. The first time, path gets its list also when it
+// is empty, because a client can wait for it.
 func (h *handler) check(ctx context.Context, path string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	found := map[string][]protocol.Diagnostic{path: {}}
 	if app, ok := h.load(path); ok {
-		for _, file := range app.Files {
-			found[file.Path] = []protocol.Diagnostic{}
+		for old := range h.published { // also a file that is gone now
+			if strings.HasPrefix(old, app.Root+string(filepath.Separator)) {
+				found[old] = []protocol.Diagnostic{}
+			}
 		}
 		findings, _ := rules.Check(app)
 		for _, finding := range findings {
@@ -129,19 +132,19 @@ func (h *handler) check(ctx context.Context, path string) error {
 	}
 	paths := make([]string, 0, len(found))
 	for other := range found {
-		if other == path || !same(found[other], h.published[other]) {
+		if last, known := h.published[other]; !known || !same(found[other], last) {
 			paths = append(paths, other)
 		}
 	}
 	slices.Sort(paths)
 	for _, changed := range paths {
-		h.published[changed] = found[changed]
 		err := h.client.PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{
 			URI: h.uri(changed), Diagnostics: found[changed],
 		})
 		if err != nil {
 			return err
 		}
+		h.published[changed] = found[changed]
 	}
 	return nil
 }
@@ -159,7 +162,7 @@ func (h *handler) load(path string) (*project.Project, bool) {
 			}
 		}
 		return os.ReadFile(name) //nolint:gosec // a file of the application that the client opened
-	})
+	}, slices.Sorted(maps.Keys(h.open))...)
 	return app, err == nil
 }
 
@@ -230,7 +233,7 @@ func diagnostic(finding rules.Finding) protocol.Diagnostic {
 
 func same(a, b []protocol.Diagnostic) bool {
 	return slices.EqualFunc(a, b, func(x, y protocol.Diagnostic) bool {
-		return x.Range == y.Range && x.Message == y.Message && string(x.Code) == string(y.Code)
+		return x.Range == y.Range && x.Message == y.Message && string(x.Code) == string(y.Code) && *x.Severity == *y.Severity
 	})
 }
 

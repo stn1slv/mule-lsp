@@ -152,17 +152,34 @@ func (p *parser) token(token xml.Token, start, end int) error {
 	case xml.EndElement:
 		return p.endElement(token, start)
 	case xml.CharData:
-		if len(p.open) == 0 && strings.TrimSpace(string(token)) != "" {
-			return p.fail(start+len(string(token))-len(strings.TrimLeft(string(token), " \t\r\n")), "text outside the root element")
+		if len(p.open) > 0 {
+			return nil
+		}
+		raw := p.doc.Text[start:end] // a CDATA section is not allowed here, also when it is blank
+		if rest := strings.TrimLeft(raw, space); rest != "" {
+			return p.fail(end-len(rest), "text outside the root element")
 		}
 	case xml.ProcInst:
-		if strings.EqualFold(token.Target, "xml") && start != 0 {
+		if strings.EqualFold(token.Target, xmlName) && (token.Target != xmlName || start != 0) {
 			return p.fail(start, "XML declaration not at start of file")
 		}
 	case xml.Directive:
+		if p.doc.Root != nil || !strings.HasPrefix(string(token), "DOCTYPE") {
+			return p.fail(start, "not well-formed declaration")
+		}
 		return fmt.Errorf("%w: a DOCTYPE declaration", ErrNotAnalysed)
 	}
 	return nil
+}
+
+// bindable reports whether a prefix can be declared for a namespace.
+func bindable(prefix, uri string) bool {
+	return uri != "" && prefix != xmlns && uri != xmlnsURI && (prefix == xmlName) == (uri == xmlURI)
+}
+
+// malformed reports a name such as ":a" or "a:", which encoding/xml accepts.
+func malformed(name xml.Name) bool {
+	return strings.HasPrefix(name.Local, ":") || strings.HasSuffix(name.Local, ":")
 }
 
 func rawName(name xml.Name) string {
@@ -183,8 +200,8 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 	prefixes := map[string]string{}
 	for _, attr := range token.Attr {
 		switch {
-		case attr.Name.Space == xmlns && attr.Value == "":
-			return p.fail(start, "empty namespace for the prefix "+attr.Name.Local)
+		case attr.Name.Space == xmlns && !bindable(attr.Name.Local, attr.Value):
+			return p.fail(start, "the prefix "+attr.Name.Local+" cannot have this namespace")
 		case attr.Name.Space == xmlns:
 			prefixes[attr.Name.Local] = attr.Value
 		case attr.Name.Space == "" && attr.Name.Local == xmlns:
@@ -193,6 +210,9 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 	}
 	element := &Element{Local: token.Name.Local, Start: start, TagEnd: end}
 	p.open = append(p.open, openElement{element: element, rawName: rawName(token.Name), prefixes: prefixes})
+	if malformed(token.Name) {
+		return p.fail(start, "not a valid name: "+token.Name.Local)
+	}
 	space, ok := p.namespace(token.Name.Space)
 	if !ok {
 		return p.fail(start, "unbound prefix: "+token.Name.Space)
@@ -237,8 +257,8 @@ func (p *parser) endElement(token xml.EndElement, start int) error {
 }
 
 func (p *parser) namespace(prefix string) (string, bool) {
-	if prefix == "xml" {
-		return "http://www.w3.org/XML/1998/namespace", true
+	if prefix == xmlName {
+		return xmlURI, true
 	}
 	for index := len(p.open) - 1; index >= 0; index-- {
 		if uri, ok := p.open[index].prefixes[prefix]; ok {
@@ -249,8 +269,12 @@ func (p *parser) namespace(prefix string) (string, bool) {
 }
 
 const (
-	space = " \t\r\n"
-	xmlns = "xmlns"
+	space   = " \t\r\n"
+	xmlns   = "xmlns"
+	xmlName = "xml"
+
+	xmlURI   = "http://www.w3.org/XML/1998/namespace"
+	xmlnsURI = "http://www.w3.org/2000/xmlns/"
 )
 
 // attributeSpans returns the start and end of every attribute value in a start

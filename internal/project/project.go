@@ -54,8 +54,9 @@ func FindRoot(path string) (string, bool) {
 	}
 }
 
-// Load reads the application in root.
-func Load(root string, read Reader) (*Project, error) {
+// Load reads the application in root. The open files can be new, so that they
+// are not on disk yet.
+func Load(root string, read Reader, open ...string) (*Project, error) {
 	if read == nil {
 		read = os.ReadFile
 	}
@@ -64,7 +65,7 @@ func Load(root string, read Reader) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, path := range paths {
+	for _, path := range withOpen(paths, root, mainFolder, open) {
 		p.add(path, read, false)
 	}
 	p.followImports(read)
@@ -72,7 +73,7 @@ func Load(root string, read Reader) (*Project, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	for _, path := range suites {
+	for _, path := range withOpen(suites, root, testFolder, open) {
 		p.add(path, read, true)
 	}
 	for _, file := range p.Files {
@@ -103,6 +104,17 @@ func (p *Project) add(path string, read Reader, test bool) {
 	file.Doc, file.Err = mulexml.Parse(text)
 }
 
+// withOpen adds the open .xml files of a folder that are not in paths.
+func withOpen(paths []string, root, folder string, open []string) []string {
+	prefix := filepath.Join(root, filepath.FromSlash(folder)) + string(filepath.Separator)
+	for _, path := range open {
+		if strings.HasPrefix(path, prefix) && strings.HasSuffix(path, ".xml") && !slices.Contains(paths, path) {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
 // File returns the file with this absolute path.
 func (p *Project) File(path string) *File {
 	for _, file := range p.Files {
@@ -126,11 +138,21 @@ func (p *Project) followImports(read Reader) {
 			switch {
 			case !ok && !slices.Contains(p.Unreadable, name):
 				p.Unreadable = append(p.Unreadable, name)
-			case ok && p.File(path) == nil:
+			case ok && !p.loaded(path):
 				p.add(path, read, false)
 			}
 		}
 	}
+}
+
+// loaded also finds a file under another spelling: a file system that ignores
+// case opens common.xml for an import of Common.xml.
+func (p *Project) loaded(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && slices.ContainsFunc(p.Files, func(file *File) bool {
+		other, err := os.Stat(file.Path)
+		return err == nil && os.SameFile(info, other)
+	})
 }
 
 func imports(doc *mulexml.Document) []string {
