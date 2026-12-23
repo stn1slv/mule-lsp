@@ -1,19 +1,29 @@
 # mule-lsp
 
-A language server for Mule 4 applications. It is a prototype, made first for coding agents such as Claude Code and GitHub Copilot CLI.
+A language server for Mule 4 applications. This is a prototype, and its development is paused.
+
+We made it for coding agents such as Claude Code and GitHub Copilot CLI. In our tests it did not help them. In Claude Code, text search answered the same questions in fewer steps. In both agents, a hook delivered errors more reliably. We plan to continue when we build it for people in editors.
 
 ## What it does
 
-- Reports broken XML in the files of `src/main/mule`.
-- Reports a `config-ref` that names no global element.
-- Finds the definition of a flow, a sub-flow or a global element.
-- Finds every `flow-ref` or `config-ref` that uses it, also in MUnit suites.
+Checks in `src/main/mule`:
 
-It does not follow imports from dependency jars yet. In an application with such an import, all unknown names go into one warning.
+- XML that is not well-formed.
+- A `config-ref` that names no global element.
+
+Navigation, also in MUnit suites:
+
+- Go to the definition of a flow, a sub-flow or a global element.
+- Find every `flow-ref` or `config-ref` that uses it.
+- List the flows that call a flow, and the flows that it calls.
+- List the flows and global elements of a file.
+- Find a flow or a global element by a part of its name, in all applications of the workspace.
+
+The server does not read dependency jars yet. When an application imports a file from a jar, all unknown `config-ref` names go into one warning, and definitions in the jar are not found.
 
 ## Build
 
-You need Go 1.27.
+You need Go 1.27.5 or newer.
 
 ```bash
 make build
