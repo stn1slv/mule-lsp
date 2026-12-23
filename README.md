@@ -2,7 +2,15 @@
 
 A language server for Mule 4 applications. This is a prototype.
 
-We made it for coding agents such as Claude Code and GitHub Copilot CLI. In our tests it did not help them. In Claude Code, text search answered the same questions in fewer steps. In both agents, a hook delivered errors more reliably. That is why the next versions are for people in editors.
+We make it for coding agents such as Claude Code and GitHub Copilot CLI. We write Mule code through agents, but they often do not know the syntax and the special behaviour of Mule. This project is an experiment in how a tool can help them.
+
+What we know from our tests so far:
+
+- Navigation did not help. In Claude Code, text search answered the same questions in fewer steps.
+- A hook delivers errors more reliably than a language server. This was true in both agents.
+- Looking up the syntax of an element before writing it did help. With Claude Haiku, the schema errors disappeared in our test tasks.
+
+The lookup exists today as `mule_schema.py describe` in [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). We plan to bring it here next.
 
 ## What it does
 
