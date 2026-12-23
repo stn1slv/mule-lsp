@@ -61,6 +61,11 @@
   },
   {
     "rule": "xml",
+    "file": "src/main/mule/doctype-without-space.xml",
+    "line": 1
+  },
+  {
+    "rule": "xml",
     "file": "src/main/mule/doctype.xml",
     "line": 0
   },
@@ -83,6 +88,16 @@
     "rule": "xml",
     "file": "src/main/mule/duplicate-declaration.xml",
     "line": 2
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-attribute-name.xml",
+    "line": 3
+  },
+  {
+    "rule": "xml",
+    "file": "src/main/mule/empty-attribute-prefix.xml",
+    "line": 3
   },
   {
     "rule": "xml",

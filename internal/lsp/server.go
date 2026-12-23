@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"maps"
 	"net/url"
-	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -101,15 +100,18 @@ func (h *handler) DidSave(ctx context.Context, params *protocol.DidSaveTextDocum
 	return h.checkURI(ctx, params.TextDocument.URI)
 }
 
-// DidClose keeps the diagnostics: they are about the application on disk, and
-// Copilot CLI closes a document after every request.
-func (h *handler) DidClose(_ context.Context, params *protocol.DidCloseTextDocumentParams) error {
-	if path, ok := toPath(params.TextDocument.URI); ok {
-		h.mu.Lock()
-		delete(h.open, path)
-		h.mu.Unlock()
+// DidClose checks again, now with the file on disk: a change that was not saved
+// is gone. All other diagnostics stay: Copilot CLI closes a document after every
+// request.
+func (h *handler) DidClose(ctx context.Context, params *protocol.DidCloseTextDocumentParams) error {
+	path, ok := toPath(params.TextDocument.URI)
+	if !ok {
+		return nil
 	}
-	return nil
+	h.mu.Lock()
+	delete(h.open, path)
+	h.mu.Unlock()
+	return h.check(ctx, path)
 }
 
 func (h *handler) checkURI(ctx context.Context, uri protocol.DocumentURI) error {
@@ -167,13 +169,13 @@ func (h *handler) load(path string) (*project.Project, bool) {
 }
 
 func (h *handler) loadRoot(root string) (*project.Project, bool) {
-	app, err := project.Load(root, func(name string) ([]byte, error) {
+	app, err := project.Load(root, func(name string) (string, error) {
 		if uri, ok := h.open[name]; ok {
 			if text, ok := h.store.Text(uri); ok {
-				return []byte(text), nil
+				return strings.TrimPrefix(text, "\uFEFF"), nil // already decoded
 			}
 		}
-		return os.ReadFile(name) //nolint:gosec // a file of the application that the client opened
+		return project.ReadDisk(name)
 	}, slices.Sorted(maps.Keys(h.open))...)
 	return app, err == nil
 }

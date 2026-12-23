@@ -18,11 +18,12 @@ import (
 )
 
 const (
-	audit  = "global.xml:3" // where the sub-flow audit is defined
-	head   = `<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http">`
-	global = head + "\n<http:request-config name=\"orders-http\"/>\n<sub-flow name=\"audit\"/>\n</mule>\n"
-	orders = head + "\n<flow name=\"orders\">\n<http:request config-ref=\"orders-http\"/>\n<flow-ref name=\"audit\"/>\n</flow>\n</mule>\n"
-	suite  = head + "\n<test name=\"audited\"><flow-ref name=\"audit\"/></test>\n</mule>\n"
+	audit     = "global.xml:3" // where the sub-flow audit is defined
+	suiteFile = "src/test/munit/suite.xml"
+	head      = `<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http">`
+	global    = head + "\n<http:request-config name=\"orders-http\"/>\n<sub-flow name=\"audit\"/>\n</mule>\n"
+	orders    = head + "\n<flow name=\"orders\">\n<http:request config-ref=\"orders-http\"/>\n<flow-ref name=\"audit\"/>\n</flow>\n</mule>\n"
+	suite     = head + "\n<test name=\"audited\"><flow-ref name=\"audit\"/></test>\n</mule>\n"
 )
 
 type fixture struct {
@@ -36,7 +37,7 @@ func start(t *testing.T) fixture {
 	f := fixture{t: t, folder: filepath.Join(t.TempDir(), "apps", "orders app")}
 	f.write("src/main/mule/global.xml", global)
 	f.write("src/main/mule/orders.xml", orders)
-	f.write("src/test/munit/suite.xml", suite)
+	f.write(suiteFile, suite)
 	f.write("pom.xml", "<project/>")
 	h := newHandler("test")
 	f.Harness = servertest.New(t, h, servertest.WithServerOptions(h.options(slog.New(slog.DiscardHandler))...),
@@ -98,7 +99,7 @@ func TestAnUnsavedChangeBreaksAReferenceInAnotherFile(t *testing.T) {
 func TestASuiteGetsSchemaDiagnosticsOnTheNameThatIsWrong(t *testing.T) {
 	t.Parallel()
 	f := start(t)
-	name := "src/test/munit/suite.xml"
+	name := suiteFile
 	text := head + "\n<test name=\"a\"><set-payload value=\"x\"\n  mediaType = \"a/b\"/><http:request><http:headers/><http:body/></http:request></test>\n</mule>\n"
 	require.NoError(t, f.DidOpen(f.uri(name), "xml", text))
 	found := f.published(name, 2)
@@ -107,6 +108,26 @@ func TestASuiteGetsSchemaDiagnosticsOnTheNameThatIsWrong(t *testing.T) {
 	assert.JSONEq(t, `"schema"`, string(found[0].Code))
 	require.NoError(t, f.DidChange(f.uri(name), 2, suite))
 	f.published(name, 0)
+}
+
+func TestAnOpenDocumentIsTextWhateverItsEncodingSays(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	name := suiteFile
+	text := `<?xml version="1.0" encoding="ISO-8859-1"?>` + "\n" + head + `<set-payload value="éé" mediaType="a"/></mule>`
+	require.NoError(t, f.DidOpen(f.uri(name), "xml", text))
+	assert.Equal(t, len(head)+24, f.published(name, 1)[0].Range.Start.Character)
+}
+
+func TestClosingAnUnsavedChangeClearsItsDiagnostics(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	for _, name := range []string{suiteFile, "src/main/mule/new.xml"} {
+		require.NoError(t, f.DidOpen(f.uri(name), "xml", head+"<error-handling/></mule>"))
+		f.published(name, 1)
+		require.NoError(t, f.DidClose(f.uri(name)))
+		f.published(name, 0)
+	}
 }
 
 func TestAFileThatIsNotPartOfAnApplicationHasNoDiagnostics(t *testing.T) {

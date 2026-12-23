@@ -36,9 +36,18 @@ type Project struct {
 	Symbols    []Symbol
 }
 
-// Reader returns the bytes of a file. The language server reads open documents
+// Reader returns the text of a file. The language server reads open documents
 // from the editor, and all other files from disk.
-type Reader func(path string) ([]byte, error)
+type Reader func(path string) (string, error)
+
+// ReadDisk is the Reader for files on disk.
+func ReadDisk(path string) (string, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // a file of the application
+	if err != nil {
+		return "", errors.Join(mulexml.ErrNotAnalysed, err)
+	}
+	return mulexml.Decode(data)
+}
 
 // FindRoot returns the nearest folder above path that holds src/main/mule. An
 // application can be several folders below the workspace folder, so every file
@@ -82,7 +91,7 @@ func FindApplications(folder string) []string {
 // are not on disk yet.
 func Load(root string, read Reader, open ...string) (*Project, error) {
 	if read == nil {
-		read = os.ReadFile
+		read = ReadDisk
 	}
 	p := &Project{Root: root}
 	paths, err := xmlFiles(filepath.Join(root, filepath.FromSlash(mainFolder)))
@@ -115,12 +124,7 @@ func (p *Project) add(path string, read Reader, test bool) {
 	}
 	file := &File{Path: path, Rel: filepath.ToSlash(rel), Test: test}
 	p.Files = append(p.Files, file)
-	data, err := read(path)
-	if err != nil {
-		file.Err = errors.Join(mulexml.ErrNotAnalysed, err)
-		return
-	}
-	text, err := mulexml.Decode(data)
+	text, err := read(path)
 	if err != nil {
 		file.Err = err
 		return

@@ -16,6 +16,8 @@ import (
 // expat reads the file; the replacement has the same length, so offsets stay.
 var declaredVersion = regexp.MustCompile(`^(<\?xml\s+version\s*=\s*["'])1\.1`)
 
+var doctype = regexp.MustCompile(`^DOCTYPE\s`)
+
 // ErrNotAnalysed marks a file that can be valid but is not read here, such as
 // one with a DOCTYPE.
 var ErrNotAnalysed = errors.New("file not analysed")
@@ -31,7 +33,7 @@ func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("line %d: %s", e.Line+1, e.Message)
 }
 
-// Attr is one attribute. Name is the byte offset of its name, Start and End are
+// Attr is one attribute. Name is the byte offset of its name, with the prefix, Start and End are
 // the offsets of its value, without the quotes.
 type Attr struct {
 	Space, Local, Value string
@@ -170,7 +172,7 @@ func (p *parser) token(token xml.Token, start, end int) error {
 			return p.fail(start, "XML declaration not at start of file")
 		}
 	case xml.Directive:
-		if p.doc.Root != nil || !strings.HasPrefix(string(token), "DOCTYPE") {
+		if p.doc.Root != nil || !doctype.Match(token) {
 			return p.fail(start, "not well-formed declaration")
 		}
 		return fmt.Errorf("%w: a DOCTYPE declaration", ErrNotAnalysed)
@@ -226,6 +228,9 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 	element.Space = space
 	seen := map[xml.Name]bool{}
 	for index, attr := range token.Attr {
+		if malformed(attr.Name) {
+			return p.fail(start+spans[index].name, "not a valid name: "+attr.Name.Local)
+		}
 		declaration := attr.Name.Space == xmlns || rawName(attr.Name) == xmlns
 		name := attr.Name
 		if !declaration && name.Space != "" { // the default namespace does not apply to attributes
