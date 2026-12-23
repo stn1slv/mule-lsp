@@ -1,0 +1,7 @@
+[
+  {
+    "rule": "config-ref",
+    "file": "src/main/mule/a.xml",
+    "line": 4
+  }
+]

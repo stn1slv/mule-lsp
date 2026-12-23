@@ -1,0 +1,9 @@
+{
+  "lspServers": {
+    "mule": {
+      "command": "${PLUGIN_ROOT}/server/mule-lsp",
+      "args": ["serve"],
+      "fileExtensions": { ".xml": "xml" }
+    }
+  }
+}

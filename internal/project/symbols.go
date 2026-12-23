@@ -1,0 +1,95 @@
+package project
+
+import (
+	"strings"
+
+	"github.com/stn1slv/mule-lsp/internal/mulexml"
+)
+
+const core = "http://www.mulesoft.org/schema/mule/core"
+
+// Kind says which names a symbol can match.
+type Kind int
+
+// The kinds of names.
+const (
+	Flow   Kind = iota // a flow or a sub-flow
+	Global             // another named top-level element, such as an http:request-config
+)
+
+// Symbol is one place that defines or uses a name.
+type Symbol struct {
+	Kind       Kind
+	Name       string
+	Definition bool
+	File       *File
+	Element    *mulexml.Element
+	Attr       mulexml.Attr // the attribute that holds the name
+}
+
+// Dynamic reports whether a name is only known at run time.
+func Dynamic(name string) bool {
+	return strings.Contains(name, "${") || strings.Contains(name, "#[")
+}
+
+func symbols(file *File) []Symbol {
+	var found []Symbol
+	for _, element := range file.Doc.Root.Children {
+		if name, ok := element.Attr("name"); ok {
+			kind := Global
+			if element.Space == core && (element.Local == "flow" || element.Local == "sub-flow") {
+				kind = Flow
+			}
+			found = append(found, Symbol{kind, name.Value, true, file, element, name})
+		}
+	}
+	file.Doc.Root.Walk(func(element *mulexml.Element) {
+		if name, ok := element.Attr("name"); ok && element.Space == core && element.Local == "flow-ref" {
+			found = append(found, Symbol{Flow, name.Value, false, file, element, name})
+		}
+		if name, ok := element.Attr("config-ref"); ok {
+			found = append(found, Symbol{Global, name.Value, false, file, element, name})
+		}
+	})
+	return found
+}
+
+// At returns the symbol at an offset of a file. An agent often gives a position
+// that is on the right line but not on the name, so the symbol of the start tag
+// there, and then a symbol that starts on that line, also counts.
+func (p *Project) At(file *File, offset int) (Symbol, bool) {
+	line := file.Doc.Position(offset).Line
+	matches := []func(Symbol) bool{
+		func(s Symbol) bool { return s.Attr.Start <= offset && offset <= s.Attr.End },
+		func(s Symbol) bool { return s.Element.Start <= offset && offset < s.Element.TagEnd },
+		func(s Symbol) bool { return file.Doc.Position(s.Attr.Start).Line == line },
+	}
+	for _, match := range matches {
+		for _, symbol := range p.Symbols {
+			if symbol.File == file && match(symbol) {
+				return symbol, true
+			}
+		}
+	}
+	return Symbol{}, false
+}
+
+// Definitions returns the places that define the name of a symbol.
+func (p *Project) Definitions(of Symbol) []Symbol {
+	return p.same(of, true)
+}
+
+// References returns the places that use the name of a symbol.
+func (p *Project) References(of Symbol) []Symbol {
+	return p.same(of, false)
+}
+
+func (p *Project) same(of Symbol, definition bool) []Symbol {
+	var found []Symbol
+	for _, symbol := range p.Symbols {
+		if symbol.Kind == of.Kind && symbol.Name == of.Name && symbol.Definition == definition {
+			found = append(found, symbol)
+		}
+	}
+	return found
+}

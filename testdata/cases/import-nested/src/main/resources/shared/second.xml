@@ -1,0 +1,5 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation">
+<import file="first.xml"/>
+<http:request-config name="deep"/>
+<flow name="in-resources"><http:request config-ref="absent-too"/></flow>
+</mule>
