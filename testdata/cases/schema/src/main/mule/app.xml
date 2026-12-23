@@ -1,0 +1,37 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:web="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:d="http://www.mulesoft.org/schema/mule/documentation" xmlns:x="urn:other">
+<import file="shared.xml"/>
+<!-- a prefix does not matter, a namespace does -->
+<flow name="a"><web:request path="/" d:mediaType="x"
+    responseTimeoutUnit="SECONDS"/></flow>
+<flow name="b"><x:request responseTimeoutUnit="SECONDS"/><x:consumer-connection/></flow>
+<flow name="c"><set-payload value="x" d:mediaType="a"/><set-payload value="x" mediaType="a"/></flow>
+<!-- the order of children -->
+<flow name="d"><web:request path="/">
+    <web:headers/>
+    <error-mapping/>
+    <web:body/>
+    <web:body/>
+    <web:headers/>
+    <web:body/>
+</web:request></flow>
+<flow name="e"><ee:transform><message/><ee:variables/><message/></ee:transform></flow>
+<flow name="f"><ee:transform><ee:variables/>
+    <ee:message/></ee:transform></flow>
+<!-- the error-handler -->
+<flow name="g"><try><logger/><error-handler/></try><logger/><error-handler/></flow>
+<flow name="h"><error-handler/>
+    <x:other/>
+    <logger/>
+    <error-handler/>
+    <error-handler/>
+    <logger/>
+</flow>
+<sub-flow name="i"><try><logger/><error-handler/></try></sub-flow>
+<sub-flow name="j">
+    <error-handler/>
+    <logger/>
+    <error-handler/>
+    <error-handler/>
+</sub-flow>
+<flow name="k"><try><x:error-handler/><logger/></try></flow>
+</mule>

@@ -1,15 +1,18 @@
 # mule-lsp
 
-A language server for Mule 4 applications. This is a prototype, and its development is paused.
+A language server for Mule 4 applications. This is a prototype.
 
-We made it for coding agents such as Claude Code and GitHub Copilot CLI. In our tests it did not help them. In Claude Code, text search answered the same questions in fewer steps. In both agents, a hook delivered errors more reliably. We plan to continue when we build it for people in editors.
+We made it for coding agents such as Claude Code and GitHub Copilot CLI. In our tests it did not help them. In Claude Code, text search answered the same questions in fewer steps. In both agents, a hook delivered errors more reliably. That is why the next versions are for people in editors.
 
 ## What it does
 
-Checks in `src/main/mule`:
+Checks:
 
 - XML that is not well-formed.
 - A `config-ref` that names no global element.
+- Common mistakes that Mule or MUnit refuses, such as `mediaType` on `set-payload`. The message names the right form.
+
+In MUnit suites, the server does not check `config-ref`.
 
 Navigation, also in MUnit suites:
 

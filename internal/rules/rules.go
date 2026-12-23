@@ -16,10 +16,11 @@ import (
 const (
 	ruleXML       = "xml"
 	ruleConfigRef = "config-ref"
+	ruleSchema    = "schema"
 )
 
 // Names lists the rules that are ported, in the order they run.
-var Names = []string{ruleXML, ruleConfigRef}
+var Names = []string{ruleXML, ruleConfigRef, ruleSchema}
 
 // Severity is the weight of a finding.
 type Severity string
@@ -43,18 +44,27 @@ type Finding struct {
 	Start, End mulexml.Position
 }
 
-// Check runs every rule. complete is false when a file could not be read, so
-// some rules did not run.
+// Check runs every rule. complete is false when a file of the application could
+// not be read, so some rules did not run. An MUnit suite does not count: it is
+// checked only with the rules xml and schema.
+//
+// Known difference: mule_lint.py reads a suite with a DOCTYPE, and this parser
+// does not, so here such a suite gets a warning of the rule xml.
 func Check(p *project.Project) (findings []Finding, complete bool) {
 	complete = true
 	for _, file := range p.Files {
-		if file.Err != nil && !file.Test {
+		if file.Err != nil {
 			findings = append(findings, unreadable(file))
-			complete = false
+			complete = complete && file.Test
 		}
 	}
 	if complete { // a file that could not be read can define the missing names
 		findings = append(findings, configRefs(p)...)
+	}
+	for _, file := range p.Files {
+		if file.Doc != nil {
+			findings = append(findings, schema(file)...)
+		}
 	}
 	return findings, complete
 }

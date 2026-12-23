@@ -1,0 +1,3 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:web="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:d="http://www.mulesoft.org/schema/mule/documentation" xmlns:x="urn:other">
+<flow name="s"><error-handling/></flow>
+</mule>

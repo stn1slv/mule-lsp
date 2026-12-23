@@ -31,11 +31,11 @@ func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("line %d: %s", e.Line+1, e.Message)
 }
 
-// Attr is one attribute. Start and End are the byte offsets of its value,
-// without the quotes.
+// Attr is one attribute. Name is the byte offset of its name, Start and End are
+// the offsets of its value, without the quotes.
 type Attr struct {
 	Space, Local, Value string
-	Start, End          int
+	Name, Start, End    int
 }
 
 // Element is one element. Start is the offset of its "<", TagEnd is the offset
@@ -45,6 +45,12 @@ type Element struct {
 	Attrs              []Attr
 	Start, TagEnd, End int
 	Children           []*Element
+}
+
+// Tag returns the start and the end of the name in the start tag, with its prefix.
+func (d *Document) Tag(e *Element) (start, end int) {
+	start = e.Start + 1
+	return start, start + strings.IndexAny(d.Text[start:], space+"/>")
 }
 
 // Attr returns the attribute with this name and no namespace.
@@ -228,7 +234,7 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 			}
 		}
 		if seen[name] {
-			return p.fail(start+spans[index][0], "duplicate attribute: "+rawName(attr.Name))
+			return p.fail(start+spans[index].start, "duplicate attribute: "+rawName(attr.Name))
 		}
 		seen[name] = true
 		if declaration {
@@ -236,7 +242,7 @@ func (p *parser) startElement(token xml.StartElement, start, end int) error {
 		}
 		element.Attrs = append(element.Attrs, Attr{
 			Space: name.Space, Local: name.Local, Value: attr.Value,
-			Start: start + spans[index][0], End: start + spans[index][1],
+			Name: start + spans[index].name, Start: start + spans[index].start, End: start + spans[index].end,
 		})
 	}
 	if len(p.open) == 1 {
@@ -278,9 +284,13 @@ const (
 	xmlnsURI = "http://www.w3.org/2000/xmlns/"
 )
 
-// attributeSpans returns the start and end of every attribute value in a start
-// tag. bad is the offset of the first character that does not fit, or -1.
-func attributeSpans(tag string) (spans [][2]int, bad int) {
+// span is where an attribute stands in its tag: its name, and the start and the
+// end of its value.
+type span struct{ name, start, end int }
+
+// attributeSpans returns the span of every attribute in a start tag. bad is the
+// offset of the first character that does not fit, or -1.
+func attributeSpans(tag string) (spans []span, bad int) {
 	at := 1 + strings.IndexAny(tag[1:], space+"/>")
 	for {
 		next := at + len(tag[at:]) - len(strings.TrimLeft(tag[at:], space))
@@ -303,7 +313,7 @@ func attributeSpans(tag string) (spans [][2]int, bad int) {
 		if length < 0 {
 			return nil, quote
 		}
-		spans = append(spans, [2]int{quote + 1, quote + 1 + length})
+		spans = append(spans, span{next, quote + 1, quote + 1 + length})
 		at = quote + length + 2
 	}
 }

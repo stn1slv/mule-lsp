@@ -1,0 +1,14 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xmlns:munit="http://www.mulesoft.org/schema/mule/munit">
+<munit:test name="t">
+<munit-tools:error typeId="A:B"/>
+<munit-tools:error typeId="A:B" cause="#[null]"/>
+<munit-tools:error typeId="A:B" cause=" #[ output application/java --- null ] "/>
+<munit-tools:error typeId="A:B" cause=""/>
+<munit-tools:error typeId="A:B" cause="null"/>
+<munit-tools:error typeId="A:B" cause="#['null']"/>
+<munit-tools:error typeId="A:B" cause="#[vars.is_null]"/>
+<munit-tools:error cause="#[vars.x]"/>
+<munit-tools:error description="d" typeId="A:B" cause="x"/>
+<munit-tools:then-throw/>
+</munit:test>
+</mule>

@@ -13,6 +13,8 @@ import (
 	"github.com/owenrumney/go-lsp/servertest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/stn1slv/mule-lsp/internal/mulexml"
 )
 
 const (
@@ -91,6 +93,20 @@ func TestAnUnsavedChangeBreaksAReferenceInAnotherFile(t *testing.T) {
 	assert.Equal(t, protocol.Position{Line: 2, Character: 26}, f.published("src/main/mule/orders.xml", 1)[0].Range.Start)
 	require.NoError(t, f.DidChange(name, 3, global))
 	f.published("src/main/mule/orders.xml", 0)
+}
+
+func TestASuiteGetsSchemaDiagnosticsOnTheNameThatIsWrong(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	name := "src/test/munit/suite.xml"
+	text := head + "\n<test name=\"a\"><set-payload value=\"x\"\n  mediaType = \"a/b\"/><http:request><http:headers/><http:body/></http:request></test>\n</mule>\n"
+	require.NoError(t, f.DidOpen(f.uri(name), "xml", text))
+	found := f.published(name, 2)
+	assert.Equal(t, span(mulexml.Position{Line: 2, Character: 2}, mulexml.Position{Line: 2, Character: 11}), found[0].Range)
+	assert.Equal(t, span(mulexml.Position{Line: 2, Character: 51}, mulexml.Position{Line: 2, Character: 60}), found[1].Range)
+	assert.JSONEq(t, `"schema"`, string(found[0].Code))
+	require.NoError(t, f.DidChange(f.uri(name), 2, suite))
+	f.published(name, 0)
 }
 
 func TestAFileThatIsNotPartOfAnApplicationHasNoDiagnostics(t *testing.T) {
