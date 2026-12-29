@@ -75,6 +75,11 @@ func (h *handler) Initialize(_ context.Context, params *protocol.InitializeParam
 			h.folders = append(h.folders, path)
 		}
 	}
+	if root := params.RootURI; len(h.folders) == 0 && root != nil { //nolint:staticcheck // for a client without workspace folders
+		if path, ok := toPath(*root); ok {
+			h.folders = append(h.folders, path)
+		}
+	}
 	return &protocol.InitializeResult{ServerInfo: &protocol.ServerInfo{Name: source, Version: h.version}}, nil
 }
 

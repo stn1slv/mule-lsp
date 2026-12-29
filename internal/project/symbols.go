@@ -61,13 +61,18 @@ func symbols(file *File) []Symbol {
 
 // At returns the symbol at an offset of a file. An agent often gives a position
 // that is on the right line but not on the name, so the symbol of the start tag
-// there, and then a symbol that starts on that line, also counts.
+// there, and then a symbol that starts on that line, also counts. In the value
+// of another attribute, such as tlsContext="...", only an empty answer is right:
+// it can name something that is not a symbol here.
 func (p *Project) At(file *File, offset int) (Symbol, bool) {
 	line := file.Doc.Position(offset).Line
 	matches := []func(Symbol) bool{
 		func(s Symbol) bool { return s.Attr.Start <= offset && offset <= s.Attr.End },
 		func(s Symbol) bool { return s.Element.Start <= offset && offset < s.Element.TagEnd },
 		func(s Symbol) bool { return file.Doc.Position(s.Attr.Start).Line == line },
+	}
+	if file.Doc.InValue(offset) {
+		matches = matches[:1]
 	}
 	for _, match := range matches {
 		for _, symbol := range p.Symbols {

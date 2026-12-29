@@ -1,7 +1,7 @@
 {
   "name": "mule-lsp",
   "version": "0.0.1",
-  "description": "Language server for Mule 4 applications",
+  "description": "Experimental language server for Mule 4 applications. For real work, use mule-agent-skills.",
   "author": { "name": "stn1slv", "url": "https://github.com/stn1slv" },
   "repository": "https://github.com/stn1slv/mule-lsp",
   "license": "Apache-2.0"
