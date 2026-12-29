@@ -73,6 +73,17 @@ func (e *Element) Walk(visit func(*Element)) {
 	}
 }
 
+// InValue reports whether an offset is in the value of an attribute.
+func (d *Document) InValue(offset int) bool {
+	found := false
+	d.Root.Walk(func(element *Element) {
+		for _, attr := range element.Attrs {
+			found = found || (attr.Start <= offset && offset <= attr.End)
+		}
+	})
+	return found
+}
+
 // Document is a parsed configuration file.
 type Document struct {
 	Text  string

@@ -34,6 +34,13 @@ type fixture struct {
 
 func start(t *testing.T) fixture {
 	t.Helper()
+	return startWith(t, func(workspace protocol.DocumentURI) *protocol.InitializeParams {
+		return &protocol.InitializeParams{WorkspaceFolders: []protocol.WorkspaceFolder{{URI: workspace, Name: "all"}}}
+	})
+}
+
+func startWith(t *testing.T, params func(workspace protocol.DocumentURI) *protocol.InitializeParams) fixture {
+	t.Helper()
 	f := fixture{t: t, folder: filepath.Join(t.TempDir(), "apps", "orders app")}
 	f.write("src/main/mule/global.xml", global)
 	f.write("src/main/mule/orders.xml", orders)
@@ -41,9 +48,7 @@ func start(t *testing.T) fixture {
 	f.write("pom.xml", "<project/>")
 	h := newHandler("test")
 	f.Harness = servertest.New(t, h, servertest.WithServerOptions(h.options(slog.New(slog.DiscardHandler))...),
-		servertest.WithInitializeParams(&protocol.InitializeParams{
-			WorkspaceFolders: []protocol.WorkspaceFolder{{URI: f.uri("../.."), Name: "all"}},
-		}))
+		servertest.WithInitializeParams(params(f.uri("../.."))))
 	return f
 }
 
@@ -151,6 +156,34 @@ func TestNavigation(t *testing.T) {
 	assert.Equal(t, []string{"orders.xml:4", "suite.xml:2"}, f.places(f.References(name, 3, 16, false)))
 	assert.Equal(t, []string{audit, "orders.xml:4", "suite.xml:2"}, f.places(f.References(name, 3, 16, true)))
 	assert.Empty(t, f.places(f.Definition(f.uri("pom.xml"), 0, 1)))
+}
+
+func TestTheValueOfAnotherAttributeIsNotTheSymbolOfItsTag(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	tags := []string{
+		`<http:listener-config name="l"><http:listener-connection tlsContext="here"/></http:listener-config>`,
+		`<flow name="a"><http:request path="here" config-ref="orders-http"/></flow>`,
+	}
+	text := head + "\n" + strings.Join(tags, "\n") + "\n</mule>\n"
+	f.write("src/main/mule/a.xml", text)
+	name := f.uri("src/main/mule/a.xml")
+	for index, tag := range tags {
+		at := strings.Index(tag, "here")
+		assert.Empty(t, f.places(f.Definition(name, index+1, at+1)))
+		assert.Empty(t, f.places(f.References(name, index+1, at+1, true)))
+	}
+	assert.Equal(t, []string{"global.xml:2"}, f.places(f.Definition(name, 2, strings.Index(tags[1], "path"))))
+}
+
+func TestAClientWithoutWorkspaceFolders(t *testing.T) {
+	t.Parallel()
+	f := startWith(t, func(workspace protocol.DocumentURI) *protocol.InitializeParams {
+		return &protocol.InitializeParams{RootURI: &workspace} //nolint:staticcheck // what an older client sends
+	})
+	found, err := f.WorkspaceSymbol("orders-http")
+	require.NoError(t, err)
+	assert.Len(t, found, 1)
 }
 
 func TestAFileThatIsNotOnDiskYet(t *testing.T) {
