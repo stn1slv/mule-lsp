@@ -103,6 +103,9 @@ func (h *handler) IncomingCalls(_ context.Context, params *protocol.CallHierarch
 	}
 	var last *mulexml.Element
 	for _, reference := range app.References(flow) {
+		if !reference.Call() {
+			continue
+		}
 		_, at := ranges(reference)
 		if reference.Top == last {
 			calls[len(calls)-1].FromRanges = append(calls[len(calls)-1].FromRanges, at)
@@ -127,7 +130,7 @@ func (h *handler) OutgoingCalls(_ context.Context, params *protocol.CallHierarch
 	}
 	index := map[string]int{}
 	for _, symbol := range app.Symbols {
-		if symbol.Definition || symbol.Kind != project.Flow || symbol.Top != flow.Element {
+		if !symbol.Call() || symbol.Top != flow.Element {
 			continue
 		}
 		_, at := ranges(symbol)
