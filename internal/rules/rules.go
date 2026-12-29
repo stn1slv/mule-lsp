@@ -85,7 +85,7 @@ func configRefs(p *project.Project) []Finding {
 	}
 	var missing []project.Symbol
 	for _, symbol := range p.Symbols {
-		reference := symbol.Kind == project.Global && !symbol.Definition && !symbol.File.Test
+		reference := !symbol.Definition && !symbol.File.Test && symbol.Attr.Local == project.ConfigRef
 		if reference && !project.Dynamic(symbol.Name) && !names[symbol.Name] {
 			missing = append(missing, symbol)
 		}

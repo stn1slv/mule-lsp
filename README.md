@@ -54,10 +54,12 @@ In MUnit suites, the server does not check `config-ref`.
 Navigation, also in MUnit suites:
 
 - Go to the definition of a flow, a sub-flow or a global element.
-- Find every `flow-ref` or `config-ref` that uses it.
+- Find the places that use it: `flow-ref`, `config-ref`, `tlsContext`, `objectStore`, `cachingStrategy-ref`, a shared `error-handler`, the `flowRef` of an API autodiscovery, a `flow-ref` of an `apikit:flow-mapping` and `munit:enable-flow-source`.
 - List the flows that call a flow, and the flows that it calls.
 - List the flows and global elements of a file.
 - Find a flow or a global element by a part of its name, in all applications of the workspace.
+
+A flow name inside DataWeave, such as `lookup('orders', payload)`, is not found. So an empty list of references does not prove that nothing uses a flow.
 
 The server does not read dependency jars yet. When an application imports a file from a jar, all unknown `config-ref` names go into one warning, and definitions in the jar are not found.
 
@@ -85,7 +87,7 @@ copilot --plugin-dir /path/to/mule-lsp/plugin
 
 ## Rules
 
-The rules come from [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). The port here must report the same file and line as `mule_lint.py` of v0.6.20. Later rules are not ported. This command compares both:
+The rules come from [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). The port here must report the same file and line as `mule_lint.py` of v0.7.1. Its other rules are not ported. This command compares both:
 
 ```bash
 make parity SKILLS=/path/to/mule-agent-skills

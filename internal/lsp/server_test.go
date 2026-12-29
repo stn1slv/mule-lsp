@@ -162,7 +162,7 @@ func TestTheValueOfAnotherAttributeIsNotTheSymbolOfItsTag(t *testing.T) {
 	t.Parallel()
 	f := start(t)
 	tags := []string{
-		`<http:listener-config name="l"><http:listener-connection tlsContext="here"/></http:listener-config>`,
+		`<http:listener-config name="l"><http:listener-connection host="here"/></http:listener-config>`,
 		`<flow name="a"><http:request path="here" config-ref="orders-http"/></flow>`,
 	}
 	text := head + "\n" + strings.Join(tags, "\n") + "\n</mule>\n"
@@ -174,6 +174,72 @@ func TestTheValueOfAnotherAttributeIsNotTheSymbolOfItsTag(t *testing.T) {
 		assert.Empty(t, f.places(f.References(name, index+1, at+1, true)))
 	}
 	assert.Equal(t, []string{"global.xml:2"}, f.places(f.Definition(name, 2, strings.Index(tags[1], "path"))))
+}
+
+func TestReferencesThatAreNotAFlowRefOrAConfigRef(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	lines := []string{
+		`<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"`,
+		` xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:os="http://www.mulesoft.org/schema/mule/os"`,
+		` xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"`,
+		` xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway">`,
+		`<tls:context name="the-tls"/>`,
+		`<os:object-store name="the-store"/>`,
+		`<ee:object-store-caching-strategy name="the-cache"`,
+		` objectStore="the-store"/>`,
+		`<error-handler name="the-handler"/>`,
+		`<flow name="api"/>`,
+		`<configuration defaultErrorHandler-ref="the-handler"/>`,
+		`<api-gateway:autodiscovery apiId="1" flowRef="api"/>`,
+		`<apikit:config name="router"><apikit:flow-mappings>`,
+		`<apikit:flow-mapping resource="/a" action="get" flow-ref="api"/></apikit:flow-mappings></apikit:config>`,
+		`<http:request-config name="h"><http:request-connection tlsContext="the-tls"/></http:request-config>`,
+		`<flow name="b">`,
+		`<ee:cache cachingStrategy-ref="the-cache"/><os:store key="k" objectStore="none"/>`,
+		`<idempotent-message-validator objectStore="the-store"/>`,
+		`<try><error-handler>`,
+		`<on-error ref="the-handler"/></error-handler></try>`,
+		`<error-handler ref="the-handler"/>`,
+		`</flow>`,
+		`</mule>`,
+	}
+	f.write("src/main/mule/a.xml", strings.Join(lines, "\n"))
+	f.write("src/test/munit/a.xml", `<mule xmlns:munit="http://www.mulesoft.org/schema/mule/munit"><munit:test name="t">
+<munit:enable-flow-sources><munit:enable-flow-source value="api"/></munit:enable-flow-sources></munit:test></mule>`)
+	name := f.uri("src/main/mule/a.xml")
+	for _, test := range []struct {
+		name       string
+		definition int
+		references []int
+	}{
+		{"the-tls", 5, []int{15}},
+		{"the-store", 6, []int{8, 18}},
+		{"the-cache", 7, []int{17}},
+		{"the-handler", 9, []int{11, 20, 21}},
+		{"api", 10, []int{12, 14}},
+	} {
+		want := []string{}
+		for _, line := range test.references {
+			want = append(want, fmt.Sprintf("a.xml:%d", line))
+			at := strings.Index(lines[line-1], `"`+test.name+`"`) + 1
+			assert.Equal(t, []string{fmt.Sprintf("a.xml:%d", test.definition)}, f.places(f.Definition(name, line-1, at)))
+		}
+		if test.name == "api" {
+			want = append(want, "a.xml:2") // the suite
+		}
+		at := strings.Index(lines[test.definition-1], `"`+test.name+`"`) + 1
+		assert.Equal(t, want, f.places(f.References(name, test.definition-1, at, false)), test.name)
+	}
+
+	items, err := f.PrepareCallHierarchy(name, 11, strings.Index(lines[11], `"api"`)+1)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	incoming, err := f.IncomingCalls(items[0])
+	require.NoError(t, err)
+	assert.Empty(t, incoming) // none of them calls the flow
+	require.NoError(t, f.DidOpen(name, "xml", strings.Join(lines, "\n")))
+	f.published("src/main/mule/a.xml", 0) // the rule config-ref does not check them
 }
 
 func TestAClientWithoutWorkspaceFolders(t *testing.T) {
