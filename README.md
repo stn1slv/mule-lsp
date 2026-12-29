@@ -1,16 +1,45 @@
 # mule-lsp
 
-A language server for Mule 4 applications. This is a prototype.
+> **This is an experiment for [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills), not a product.** To write Mule 4 code with a coding agent, use mule-agent-skills.
 
-We make it for coding agents such as Claude Code and GitHub Copilot CLI. We write Mule code through agents, but they often do not know the syntax and the special behaviour of Mule. This project is an experiment in how a tool can help them.
+mule-lsp is a prototype of a language server for Mule 4 applications. Coding agents such as Claude Code and GitHub Copilot CLI often do not know the syntax and the special behaviour of Mule. We built this server to learn whether the Language Server Protocol helps them more than the skills, scripts and hooks of mule-agent-skills.
 
-What we know from our tests so far:
+## Use mule-agent-skills
+
+Install it in Claude Code:
+
+```bash
+claude plugin marketplace add stn1slv/mule-agent-skills
+claude plugin install mule-agent-skills@mule-agent-skills
+```
+
+Or in GitHub Copilot CLI:
+
+```bash
+copilot plugin marketplace add stn1slv/mule-agent-skills
+copilot plugin install mule-agent-skills@mule-agent-skills
+```
+
+Its [README](https://github.com/stn1slv/mule-agent-skills#install) lists the requirements and the steps for other agents.
+
+| | mule-agent-skills | mule-lsp |
+|---|---|---|
+| Status | developed, with releases | experiment, no releases |
+| Knowledge of Mule for the agent | skills for flows, MUnit, DataWeave and projects | none |
+| Checks | the static lint, Maven validation and MUnit | three rules of that lint: `xml`, `config-ref`, `schema` |
+| Findings after an edit | a hook | diagnostics of the language server |
+| Syntax of an element | `mule_schema.py describe` | no |
+| Go to definition, references, calls between flows | no | yes |
+
+You do not need both: the lint of mule-agent-skills already has the three rules of this server.
+
+## What we learned
 
 - Navigation did not help. In Claude Code, text search answered the same questions in fewer steps.
 - A hook delivers errors more reliably than a language server. This was true in both agents.
 - Looking up the syntax of an element before writing it did help. With Claude Haiku, the schema errors disappeared in our test tasks.
 
-The lookup is `mule_schema.py describe` in [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills). We do not plan to bring it here: a version in Go would save an agent less than a second per task. New work for agents goes into mule-agent-skills, and this prototype stays as it is.
+So the lookup, `mule_schema.py describe`, is in mule-agent-skills. We do not plan to bring it here: a version in Go would save an agent less than a second per task. New rules and other work for agents go into mule-agent-skills. This repository stays as a record of the experiment and gets only small fixes.
 
 ## What it does
 
@@ -44,6 +73,8 @@ bin/mule-lsp check -project /path/to/application
 `check` prints the findings as JSON. The exit code is 1 when there is an error.
 
 ## Try it in an agent
+
+This is only for trying the experiment. For real work, install [mule-agent-skills](#use-mule-agent-skills).
 
 `make plugin` builds the server and copies it into the `plugin` folder. Then start your agent in a Mule project:
 
