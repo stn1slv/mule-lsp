@@ -35,4 +35,11 @@ jobs:
         with:
           persist-credentials: false
       - run: make test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: stn1slv/mule-agent-skills
+          ref: 922dfee9407c0eff80dd49c634b0ed8432a7c588 # v0.7.1
+          path: .mule-agent-skills
+          persist-credentials: false
+      - run: make parity SKILLS=.mule-agent-skills
       - run: make build

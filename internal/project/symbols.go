@@ -12,6 +12,8 @@ const (
 	apiGateway = "http://www.mulesoft.org/schema/mule/api-gateway"
 	apikit     = "http://www.mulesoft.org/schema/mule/mule-apikit"
 	munit      = "http://www.mulesoft.org/schema/mule/munit"
+	munitTools = "http://www.mulesoft.org/schema/mule/munit-tools"
+	wsc        = "http://www.mulesoft.org/schema/mule/wsc"
 
 	flowRef = "flow-ref"
 )
@@ -23,13 +25,15 @@ type place struct{ space, element, attr string }
 
 // ofElement says which attribute of an element names a flow or a global element.
 var ofElement = map[place]Kind{
-	{core, flowRef, "name"}:                            Flow,
-	{apiGateway, "autodiscovery", "flowRef"}:           Flow,
-	{apikit, "flow-mapping", flowRef}:                  Flow,
-	{munit, "enable-flow-source", "value"}:             Flow,
-	{core, "error-handler", "ref"}:                     Global,
-	{core, "on-error", "ref"}:                          Global,
-	{core, "configuration", "defaultErrorHandler-ref"}: Global,
+	{core, flowRef, "name"}:                                  Flow,
+	{apiGateway, "autodiscovery", "flowRef"}:                 Flow,
+	{apikit, "flow-mapping", flowRef}:                        Flow,
+	{munit, "enable-flow-source", "value"}:                   Flow,
+	{munitTools, "then-call", "flow"}:                        Flow,
+	{core, "error-handler", "ref"}:                           Global,
+	{core, "on-error", "ref"}:                                Global,
+	{core, "configuration", "defaultErrorHandler-ref"}:       Global,
+	{wsc, "http-transport-configuration", "requesterConfig"}: Global,
 }
 
 // ofAnyElement holds the attributes that name a global element wherever they stand.

@@ -53,10 +53,12 @@ Checks:
 
 In MUnit suites, the server does not check `config-ref`.
 
+The server checks an application again when one of its files is opened, changed, saved or closed. It also does so when a file changes on disk, for example after `git checkout`, but only if the client reports such changes. Claude Code 2.1.358 ignores the request to report them.
+
 Navigation, also in MUnit suites:
 
 - Go to the definition of a flow, a sub-flow or a global element.
-- Find the places that use it: `flow-ref`, `config-ref`, `tlsContext`, `objectStore`, `cachingStrategy-ref`, a shared `error-handler`, the `flowRef` of an API autodiscovery, a `flow-ref` of an `apikit:flow-mapping` and `munit:enable-flow-source`.
+- Find the places that use it: `flow-ref`, `config-ref`, `tlsContext`, `objectStore`, `cachingStrategy-ref`, a shared `error-handler`, the `flowRef` of an API autodiscovery, a `flow-ref` of an `apikit:flow-mapping`, `munit:enable-flow-source`, the `flow` of a `munit-tools:then-call` and the `requesterConfig` of a `wsc:http-transport-configuration`.
 - List the flows that call a flow, and the flows that it calls.
 - List the flows and global elements of a file.
 - Find a flow or a global element by a part of its name, in all applications of the workspace.
@@ -94,6 +96,12 @@ The rules come from [mule-agent-skills](https://github.com/stn1slv/mule-agent-sk
 ```bash
 make parity SKILLS=/path/to/mule-agent-skills
 ```
+
+CI runs it with v0.7.1.
+
+## Trademarks
+
+This is a community project. It is not affiliated with, endorsed by or supported by MuleSoft or Salesforce. Mule, MuleSoft, DataWeave, MUnit and Anypoint are trademarks of their respective owners.
 
 ## License
 
