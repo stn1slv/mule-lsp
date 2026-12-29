@@ -1,4 +1,6 @@
-# mule-lsp
+<p align="center">
+  <img src="assets/banner.png" alt="mule-lsp: experimental language server for Mule 4" width="800">
+</p>
 
 > **Experiment: a language server for Mule 4.** For real work, use [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills).
 
