@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -240,6 +241,53 @@ func TestReferencesThatAreNotAFlowRefOrAConfigRef(t *testing.T) {
 	assert.Empty(t, incoming) // none of them calls the flow
 	require.NoError(t, f.DidOpen(name, "xml", strings.Join(lines, "\n")))
 	f.published("src/main/mule/a.xml", 0) // the rule config-ref does not check them
+}
+
+func TestReferencesInMockedCallsAndSoapConfigurations(t *testing.T) {
+	t.Parallel()
+	f := start(t)
+	f.write("src/main/mule/soap.xml", `<mule xmlns:wsc="http://www.mulesoft.org/schema/mule/wsc"><wsc:config name="soap"><wsc:connection>
+<wsc:custom-transport-configuration><wsc:http-transport-configuration requesterConfig="orders-http"/>
+</wsc:custom-transport-configuration></wsc:connection></wsc:config></mule>`)
+	f.write("src/test/munit/mock.xml", `<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools">
+<flow name="answer"/>
+<flow name="t"><munit-tools:mock-when><munit-tools:then-call flow="answer"/></munit-tools:mock-when></flow></mule>`)
+	name := f.uri("src/main/mule/global.xml")
+	assert.Equal(t, []string{"orders.xml:3", "soap.xml:2"}, f.places(f.References(name, 1, 28, false)))
+	name = f.uri("src/test/munit/mock.xml")
+	assert.Equal(t, []string{"mock.xml:3"}, f.places(f.References(name, 1, 13, false)))
+	assert.Equal(t, []string{"mock.xml:2"}, f.places(f.Definition(name, 2, 68)))
+}
+
+func TestAChangeOnDiskChecksAgain(t *testing.T) {
+	t.Parallel()
+	dynamic := true
+	f := startWith(t, func(workspace protocol.DocumentURI) *protocol.InitializeParams {
+		return &protocol.InitializeParams{
+			WorkspaceFolders: []protocol.WorkspaceFolder{{URI: workspace, Name: "all"}},
+			Capabilities: protocol.ClientCapabilities{Workspace: &protocol.WorkspaceClientCapabilities{
+				DidChangeWatchedFiles: &protocol.DynamicRegistrationCapability{DynamicRegistration: &dynamic},
+			}},
+		}
+	})
+	change := func(name, text string) {
+		f.write(name, text)
+		require.NoError(t, f.DidChangeWatchedFiles(&protocol.DidChangeWatchedFilesParams{
+			Changes: []protocol.FileEvent{{URI: f.uri(name), Type: protocol.FileChanged}},
+		}))
+	}
+	change("src/main/mule/global.xml", head+"\n<sub-flow name=\"audit\"/>\n</mule>\n")
+	require.NoError(t, f.DidOpen(f.uri("src/main/mule/orders.xml"), "xml", orders))
+	f.published("src/main/mule/orders.xml", 1)
+	assert.Len(t, f.AllDiagnostics(), 1) // nothing for the change before the first open document
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	request, err := f.WaitForClientRequest(ctx, "client/registerCapability")
+	require.NoError(t, err)
+	assert.Contains(t, string(request.Params), "**/src/**/*.xml")
+
+	change("src/main/mule/global.xml", global)
+	f.published("src/main/mule/orders.xml", 0)
 }
 
 func TestAClientWithoutWorkspaceFolders(t *testing.T) {

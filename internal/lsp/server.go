@@ -26,21 +26,24 @@ import (
 const source = "mule-lsp"
 
 var (
-	_ server.LifecycleHandler        = (*handler)(nil)
-	_ server.ClientHandler           = (*handler)(nil)
-	_ server.TextDocumentSyncHandler = (*handler)(nil)
-	_ server.TextDocumentSaveHandler = (*handler)(nil)
-	_ server.DefinitionHandler       = (*handler)(nil)
-	_ server.ReferencesHandler       = (*handler)(nil)
+	_ server.LifecycleHandler             = (*handler)(nil)
+	_ server.ClientHandler                = (*handler)(nil)
+	_ server.TextDocumentSyncHandler      = (*handler)(nil)
+	_ server.TextDocumentSaveHandler      = (*handler)(nil)
+	_ server.DefinitionHandler            = (*handler)(nil)
+	_ server.DidChangeWatchedFilesHandler = (*handler)(nil)
+	_ server.ReferencesHandler            = (*handler)(nil)
 )
 
 type handler struct {
 	version string
 	client  *server.Client
 	store   *document.Store
+	watch   sync.Once // asks the client for changes on disk
 
 	mu        sync.Mutex
 	folders   []string                         // the workspace folders
+	canWatch  bool                             // the client accepts a registration for changes on disk
 	open      map[string]protocol.DocumentURI  // path -> the URI the client uses for it
 	published map[string][]protocol.Diagnostic // path -> what the client shows now
 }
@@ -80,6 +83,10 @@ func (h *handler) Initialize(_ context.Context, params *protocol.InitializeParam
 			h.folders = append(h.folders, path)
 		}
 	}
+	if workspace := params.Capabilities.Workspace; workspace != nil && workspace.DidChangeWatchedFiles != nil {
+		dynamic := workspace.DidChangeWatchedFiles.DynamicRegistration
+		h.canWatch = dynamic != nil && *dynamic
+	}
 	return &protocol.InitializeResult{ServerInfo: &protocol.ServerInfo{Name: source, Version: h.version}}, nil
 }
 
@@ -92,8 +99,51 @@ func (h *handler) DidOpen(ctx context.Context, params *protocol.DidOpenTextDocum
 	}
 	h.mu.Lock()
 	h.open[path] = params.TextDocument.URI
+	canWatch := h.canWatch
 	h.mu.Unlock()
+	if canWatch {
+		h.watch.Do(func() { go h.registerWatcher(ctx) }) // the answer can come after the next notification
+	}
 	return h.check(ctx, path)
+}
+
+// registerWatcher asks the client to report changes on disk. Before the first
+// document is open there are no diagnostics that such a change can make wrong.
+func (h *handler) registerWatcher(ctx context.Context) {
+	options, _ := json.Marshal(protocol.DidChangeWatchedFilesRegistrationOptions{ // a struct of strings always encodes
+		Watchers: []protocol.FileSystemWatcher{{GlobPattern: "**/src/**/*.xml"}},
+	})
+	// Without the registration, the next change or save of a document checks again.
+	_ = h.client.RegisterCapability(ctx, &protocol.RegistrationParams{Registrations: []protocol.Registration{{
+		ID: "mule-files", Method: "workspace/didChangeWatchedFiles",
+		RegisterOptions: options,
+	}}})
+}
+
+// DidChangeWatchedFiles checks each application with a changed file once, when
+// the client already shows findings of it. A change can come from outside the
+// editor, such as a git checkout.
+func (h *handler) DidChangeWatchedFiles(ctx context.Context, params *protocol.DidChangeWatchedFilesParams) error {
+	changed := map[string]bool{}
+	for _, change := range params.Changes {
+		if path, ok := toPath(change.URI); ok {
+			if root, ok := project.FindRoot(path); ok {
+				changed[root] = true
+			}
+		}
+	}
+	h.mu.Lock()
+	known := slices.Sorted(maps.Keys(h.published))
+	h.mu.Unlock()
+	for _, path := range known {
+		if root, ok := project.FindRoot(path); ok && changed[root] {
+			delete(changed, root)
+			if err := h.check(ctx, path); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (h *handler) DidChange(ctx context.Context, params *protocol.DidChangeTextDocumentParams) error {
