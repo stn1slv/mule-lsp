@@ -1,8 +1,8 @@
 # mule-lsp
 
-> **This is an experiment for [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills), not a product.** To write Mule 4 code with a coding agent, use mule-agent-skills.
+> **Experiment: a language server for Mule 4.** For real work, use [mule-agent-skills](https://github.com/stn1slv/mule-agent-skills).
 
-mule-lsp is a prototype of a language server for Mule 4 applications. Coding agents such as Claude Code and GitHub Copilot CLI often do not know the syntax and the special behaviour of Mule. We built this server to learn whether the Language Server Protocol helps them more than the skills, scripts and hooks of mule-agent-skills.
+mule-lsp is an experiment for mule-agent-skills. Coding agents such as Claude Code and GitHub Copilot CLI often do not know the syntax and the special behaviour of Mule. We built this server to learn whether the Language Server Protocol helps them more than the skills, scripts and hooks of mule-agent-skills.
 
 ## Use mule-agent-skills
 
