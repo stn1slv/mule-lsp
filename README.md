@@ -37,6 +37,8 @@ You do not need both: the lint of mule-agent-skills already has the three rules 
 
 ## What we learned
 
+These conclusions come from small internal tests. The detailed data is not published.
+
 - Navigation did not help. In Claude Code, text search answered the same questions in fewer steps.
 - A hook delivers errors more reliably than a language server. This was true in both agents.
 - Looking up the syntax of an element before writing it did help. With Claude Haiku, the schema errors disappeared in our test tasks.
